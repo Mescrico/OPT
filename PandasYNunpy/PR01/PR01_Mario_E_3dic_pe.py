@@ -22,23 +22,28 @@ def guardar_datos():
 def validar_email_corporativo(email_corporativo: str):
     return email_corporativo.strip().endswith('@g.educaand.es')
 
+def generar_email_corporativo_alumno(alumno_id: str):
+    return f"al{alumno_id[3:]}@g.educaand.es"
+def generar_email_corporativo_profesor(profesor_nombre: str, profesor_apellidos: str):
+    primer_apellido = profesor_apellidos.split()[0]
+    return f"{profesor_nombre[:1].lower()}{primer_apellido.lower()}@g.educaand.es"
 def alta_alumno(datos):
     ids_alumnos = []
     for alumno in datos["Alumnos"]:
         ids_alumnos.append(alumno.get("id_persona", "").strip().upper())
         
-    id = str(input("Pon el id del alumno nuevo:")).strip().upper()
+    id = str(input("Pon el id del alumno nuevo: ")).strip().upper()
     if id in ids_alumnos:
         print("Ese ID ya existe pon otro")
         return
     nombre = str(input("Pon el nombre del alumno nuevo: ")).strip().title()
     apellidos = str(input("Pon los apellidos del alumno nuevo: ")).strip().title()
     telefono = int(input("Pon el numero de telefono del alumno nuevo: "))
-    email_corporativo = str(input("Pon el correo corporativo (@g.educaand.es): ")).strip()
+    email_corporativo = generar_email_corporativo_alumno(id)
     email_personal = str(input("Pon el correo personal: ")).strip().lower()
     grupo_actual = str(input("Pon el grupo (DAW1 / DAW2): ")).strip().upper()
     fecha_ingreso = str(date.today())
-    curso_academico = '2026-2027'
+    curso_academico = '2025-2026'
 
     nuevo_alumno = {
         "id_persona": id,
@@ -54,10 +59,80 @@ def alta_alumno(datos):
     }
     datos["Alumnos"].append(nuevo_alumno)
 
+def alta_profesor(datos):
+    ids_profesores = []
+    for profesor in datos["Profesor"]:
+        ids_profesores.append(profesor.get("id_persona", "").strip().upper())
+        
+    id = str(input("Pon el id del profesor nuevo: ")).strip().upper()
+    if id in ids_profesores:
+        print("Ese ID ya existe pon otro")
+        return
+    nombre = str(input("Pon el nombre del profesor nuevo: ")).strip().title()
+    apellidos = str(input("Pon los apellidos del profesor nuevo: ")).strip().title()
+    telefono = int(input("Pon el numero de telefono del profesor nuevo: "))
+    email_corporativo = generar_email_corporativo_profesor(nombre, apellidos)
+    email_personal = str(input("Pon el correo personal: ")).strip().lower()
+    fecha_ingreso = str(date.today())
+    curso_academico = '2025-2026'
+    asignaturas_impartidas = ""
+
+    nuevo_profesor = {
+        "id_persona": id,
+        "nombre": nombre,
+        "apellidos": apellidos,
+        "telefono": telefono,
+        "email_corporativo": email_corporativo,
+        "email_personal": email_personal,
+        "fecha_ingreso": fecha_ingreso,
+        "fecha_salida": "",
+        "curso_academico": curso_academico,
+        "asignaturas_impartidas": asignaturas_impartidas
+    }
+    datos["Profesores"].append(nuevo_profesor)
+
+def alta_conserje(datos):
+    ids_conserjes = []
+    for conserje in datos["Conserjeria"]:
+        ids_conserjes.append(conserje.get("id_persona", "").strip().upper())
+        
+    id = str(input("Pon el id del conserje nuevo: ")).strip().upper()
+    if id in ids_conserjes:
+        print("Ese ID ya existe pon otro")
+        return
+    nombre = str(input("Pon el nombre del conserje nuevo: ")).strip().title()
+    apellidos = str(input("Pon los apellidos del conserje nuevo: ")).strip().title()
+    telefono = int(input("Pon el numero de telefono del conserje nuevo: "))
+    email_corporativo = "N/A"
+    email_personal = str(input("Pon el correo personal: ")).strip().lower()
+    fecha_ingreso = str(date.today())
+    curso_academico = '2025-2026'
+    turno = str(input("Pon el turno (Mañana o Tarde): ")).strip().lower()
+    if turno != "mañana" or turno != "tarde":
+        return print("El turno debe ser solo de mañana o de tarde")
+    
+    nuevo_conserje = {
+        "id_persona": id,
+        "nombre": nombre,
+        "apellidos": apellidos,
+        "telefono": telefono,
+        "email_corporativo": email_corporativo,
+        "email_personal": email_personal,
+        "fecha_ingreso": fecha_ingreso,
+        "fecha_salida": "",
+        "curso_academico": curso_academico,
+        "turno": turno
+    }
+    datos["Conserjeria"].append(nuevo_conserje)
+
+# ME FALTA ALERTA DE PERSONAL DE LIMPIEZA
+
 def alerta_alumnos_daw1(datos):
     alumnos_daw1 = []
     for alumno in datos["Alumnos"]:
-        if alumno.get("grupo_actual").strip().lower() == "daw1":
+        if alumno.get("fecha_salida", "").strip().lower() != "":
+            continue
+        if alumno.get("grupo_actual", "").strip().lower() == "daw1":
             alumnos_daw1.append(alumno)
     if len(alumnos_daw1) < 10:
         return f"Faltan alumnos en DAW1 (Actual: {len(alumnos_daw1)} / Mínimo: 10)"
@@ -66,39 +141,42 @@ def alerta_alumnos_daw1(datos):
 def alerta_alumnos_daw2(datos):
     alumnos_daw2 = []
     for alumno in datos["Alumnos"]:
-        if alumno.get("grupo_actual").strip().lower() == "daw2":
+        if alumno.get("fecha_salida", "").strip().lower() != "":
+            continue
+        if alumno.get("grupo_actual", "").strip().lower() == "daw2":
             alumnos_daw2.append(alumno)
     if len(alumnos_daw2) < 10:
         return f"Faltan alumnos en DAW2 (Actual: {len(alumnos_daw2)} / Mínimo: 10)"
     if len(alumnos_daw2) > 20:
         return f"Sobran alumnos en DAW2 (Actual: {len(alumnos_daw2)} / Máximo: 10)"
-
-# SIN TERMINAR
-def alerta_asignatura_profesor_asignado(datos):
-    id_profesor = set()
-    id_asignatura = set()
-    profesor_asignado = set()
-    sin_profesor_asignado = set()
-    for profesor in datos["Profesores"]:
-        id_profesor.add(profesor.get("id_persona").strip().lower())
-    for asignatura in datos["Asignaturas"]:
-        profe_asignado = asignatura.get("id_profesor_asignado").strip().lower()
-        id_asignatura.add(asignatura.get("id_asignatura").strip().lower())
-
-        if profe_asignado not in id_profesor:
-            sin_profesor_asignado.add(id_asignatura)
-        else:
-            profesor_asignado.add((profe_asignado))
     
+def alerta_asignatura_profesor_asignado(datos):
+    ids_profesores = set()
+    for profesor in datos["Profesores"]:
+        ids_profesores.add(profesor.get("id_persona", "").strip().lower())
+    sin_profesor = []
+    for asignatura in datos["Asignaturas"]:
+        profesor = asignatura.get("id_profesor_asignado", "").strip().lower()
+        if profesor == "" or profesor not in ids_profesores:
+            sin_profesor.append(asignatura.get("id_asignatura", ""))
+    if sin_profesor:
+        return f"Asignaturas sin profesor asignado {sin_profesor}"
 def alerta_personal_consejeria(datos):
-    if datos["Conserjeria"] > 4:
+    conserjes_activos = []
+    for conserje in datos["Conserjeria"]:
+        if conserje.get("fecha_salida", "") != "":
+            continue
+        conserjes_activos.append(conserje)
+    if len(conserjes_activos) > 4:
         return "Sobra personal de consejeria"
-    if datos["Conserjeria"] < 4:
-        return "Falta personal de consejeria"
+    if len(conserjes_activos) < 4:
+        return "Falta personal de conserjeria"
 def alerta_turno_consejeria(datos):
     mañana = 0
     tarde = 0
     for conserjes in datos["Conserjeria"]:
+        if conserjes.get("fecha_salida", "") != "":
+            continue
         if conserjes.get("turno").strip().lower() == "mañana":
             mañana += 1
         if conserjes.get("turno").strip().lower() == "tarde":
@@ -106,12 +184,19 @@ def alerta_turno_consejeria(datos):
     if mañana != 2 or tarde != 2:
         return "El personal de consejeria tiene que ser 2 de mañana y 2 de tarde"
 def alerta_personal_limpieza(datos):
-    if datos["Limpieza"] < 6:
+    limpiadores_activos = []
+    for limpiadores in datos["Limpieza"]:
+        if limpiadores.get("fecha_salida", "") != "":
+            continue
+        limpiadores_activos.append(limpiadores)
+    if limpiadores_activos < 6:
         return "Falta personal de limpieza"
 def alerta_turnos_limpieza(datos):
     mañana = 0
     tarde = 0
     for limpiador in datos["Limpieza"]:
+        if limpiador.get("fecha_salida", "") != "":
+            continue
         if limpiador.get("turno").strip().lower() == "mañana":
             mañana += 1
         if limpiador.get("turno").strip().lower() == "tarde":
@@ -124,6 +209,8 @@ def alerta_zonas_limpieza(datos):
     cubiertos = set()
     descubiertos = []
     for limpiador in datos["Limpieza"]:
+        if limpiador.get("fecha_salida", "") != "":
+            continue
         planta = limpiador.get("zona_asignada").strip().title()
         turno = limpiador.get("turno").strip().title()
         if planta and turno:
@@ -138,6 +225,7 @@ def alerta_zonas_limpieza(datos):
 def mostrador_de_alertas(datos):
     alerta_a_d1 = alerta_alumnos_daw1(datos)
     alerta_a_d2 = alerta_alumnos_daw2(datos)
+    alerta_a_s_p_a = alerta_asignatura_profesor_asignado(datos)
     alerta_p_c = alerta_personal_consejeria(datos)
     alerta_t_c = alerta_turno_consejeria(datos)
     alerta_p_l = alerta_personal_limpieza(datos)
