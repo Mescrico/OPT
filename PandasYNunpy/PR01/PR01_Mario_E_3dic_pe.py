@@ -12,12 +12,17 @@ def cargar_datos():
         df = df.fillna("")
 
         datos[hoja] = df.to_dict(orient="records")
-        pprint.pprint(datos)
+    print("Datos cargados")
     return datos
 datos = cargar_datos()
-pprint(datos)
-def guardar_datos():
-    print("por hacer")
+pprint.pprint(datos)
+
+def guardar_datos(datos):
+    with pd.ExcelWriter(excel) as writer:
+        for hoja, lista in datos.items():
+            df = pd.DataFrame(lista)
+            df.to_excel(writer, sheet_name=hoja, index=False)
+    print("Datos guardados")
 
 def validar_email_corporativo(email_corporativo: str):
     return email_corporativo.strip().endswith('@g.educaand.es')
@@ -120,12 +125,56 @@ def alta_conserje(datos):
         "email_personal": email_personal,
         "fecha_ingreso": fecha_ingreso,
         "fecha_salida": "",
-        "curso_academico": curso_academico,
         "turno": turno
     }
     datos["Conserjeria"].append(nuevo_conserje)
 
-# ME FALTA ALERTA DE PERSONAL DE LIMPIEZA
+def alta_personal_limpieza(datos):
+    ids_limpiadores = []
+    for limpiador in datos["Limpieza"]:
+        ids_limpiadores.append(limpiador.get("id_persona", "").strip().upper())
+
+    id = str(input("Pon el id del limpiador nuevo: ")).strip().upper()
+    if id in ids_limpiadores:
+        print("Ese ID ya existe pon otro")
+        return
+    nombre = str(input("Pon el nombre del limpiador nuevo: ")).strip().title()
+    apellidos = str(input("Pon los apellidos del limpiador nuevo: ")).strip().title()
+    telefono = int(input("Pon el numero de telefono del limpiador nuevo: "))
+    email_corporativo = "N/A"
+    email_personal = str(input("Pon el correo personal: ")).strip().lower()
+    fecha_ingreso = str(date.today())
+    turno = str(input("Pon el turno (Mañana o Tarde): ")).strip().lower()
+    if turno != "mañana" or turno != "tarde":
+        return print("El turno debe ser solo de mañana o de tarde")
+    zona_asignada = str(input("Pon la zona asignada (Planta Baja, Planta 1, Planta 2)")).strip().lower()
+    if zona_asignada.title() != "Planta Baja" or zona_asignada.title() != "Planta 1" or zona_asignada.title() != "Planta 2":
+        return print("La zona asignada debe ser entre Planta Baja, Planta 1 y Planta 2")
+        
+    nuevo_limpiador = {
+        "id_persona": id,
+        "nombre": nombre,
+        "apellidos": apellidos,
+        "telefono": telefono,
+        "email_corporativo": email_corporativo,
+        "email_personal": email_personal,
+        "fecha_ingreso": fecha_ingreso,
+        "fecha_salida": "",
+        "turno": turno,
+        "zona_asignada": zona_asignada
+    }
+    datos["Limpieza"].append(nuevo_limpiador)
+
+def baja_alumno(datos):
+    id = str(input("Pon el id del alumno a dar de baja: ")).strip().upper()
+    id_encontrado = False
+    for alumno in datos["Alumnos"]:
+        if alumno.get("id_persona", "") == id:
+            id_encontrado = True
+            alumno["fecha_salida"] = str(date.today())
+            print("Baja del alumno hecha")
+    if id_encontrado is False:
+        print("No hay ningun alumno con ese id")
 
 def alerta_alumnos_daw1(datos):
     alumnos_daw1 = []
@@ -231,10 +280,12 @@ def mostrador_de_alertas(datos):
     alerta_p_l = alerta_personal_limpieza(datos)
     alerta_t_l = alerta_turnos_limpieza(datos)
     alerta_z_l = alerta_zonas_limpieza(datos)
-    alertas = [alerta_a_d1, alerta_a_d2, alerta_p_c, alerta_t_c, alerta_p_l, alerta_t_l, alerta_z_l]
+    alertas = [alerta_a_d1, alerta_a_d2, alerta_a_s_p_a, alerta_p_c, alerta_t_c, alerta_p_l, alerta_t_l, alerta_z_l]
     print(f"[!] ALERTAS Y ESTADO DEL CENTRO:")
     for alerta in alertas:
         if alerta is None:
             pass
         else: 
             print(f"[!] ALERTA: {alerta}")
+
+# ME FALTA HACER EL MENU
