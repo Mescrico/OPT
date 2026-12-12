@@ -1,24 +1,23 @@
 import pandas as pd
 import pprint as pprint
 from datetime import date
-excel = pd.ExcelFile("PR01 Datos.xlsx")
-nombres_hojas = excel.sheet_names
+excel = "PR01 Datos.xlsx"
 
 
 def cargar_datos():
-    datos = {}
-    for hoja in nombres_hojas:
-        df = pd.read_excel(excel, sheet_name=hoja, index_col=None)
-        df = df.fillna("")
-
-        datos[hoja] = df.to_dict(orient="records")
+    with pd.ExcelFile(excel, engine="openpyxl") as xls:
+        nombres_hojas = xls.sheet_names
+        datos = {}
+        for hoja in nombres_hojas:
+            df = pd.read_excel(xls, sheet_name=hoja)
+            df = df.fillna("")
+            datos[hoja] = df.to_dict(orient="records")
     print("Datos cargados")
     return datos
 datos = cargar_datos()
-pprint.pprint(datos)
 
 def guardar_datos(datos):
-    with pd.ExcelWriter(excel) as writer:
+    with pd.ExcelWriter(excel, engine="openpyxl") as writer:
         for hoja, lista in datos.items():
             df = pd.DataFrame(lista)
             df.to_excel(writer, sheet_name=hoja, index=False)
@@ -63,10 +62,11 @@ def alta_alumno(datos):
         "curso_academico": curso_academico
     }
     datos["Alumnos"].append(nuevo_alumno)
+    print(f"Alumno {nombre} dado de alta")
 
 def alta_profesor(datos):
     ids_profesores = []
-    for profesor in datos["Profesor"]:
+    for profesor in datos["Profesores"]:
         ids_profesores.append(profesor.get("id_persona", "").strip().upper())
         
     id = str(input("Pon el id del profesor nuevo: ")).strip().upper()
@@ -95,6 +95,7 @@ def alta_profesor(datos):
         "asignaturas_impartidas": asignaturas_impartidas
     }
     datos["Profesores"].append(nuevo_profesor)
+    print(f"Profesor {nombre} dado de alta")
 
 def alta_conserje(datos):
     ids_conserjes = []
@@ -111,9 +112,8 @@ def alta_conserje(datos):
     email_corporativo = "N/A"
     email_personal = str(input("Pon el correo personal: ")).strip().lower()
     fecha_ingreso = str(date.today())
-    curso_academico = '2025-2026'
     turno = str(input("Pon el turno (Mañana o Tarde): ")).strip().lower()
-    if turno != "mañana" or turno != "tarde":
+    if turno not in ("mañana", "tarde"):
         return print("El turno debe ser solo de mañana o de tarde")
     
     nuevo_conserje = {
@@ -125,9 +125,10 @@ def alta_conserje(datos):
         "email_personal": email_personal,
         "fecha_ingreso": fecha_ingreso,
         "fecha_salida": "",
-        "turno": turno
+        "turno": turno.title()
     }
     datos["Conserjeria"].append(nuevo_conserje)
+    print(f"Conserje {nombre} dado de alta")
 
 def alta_personal_limpieza(datos):
     ids_limpiadores = []
@@ -145,10 +146,10 @@ def alta_personal_limpieza(datos):
     email_personal = str(input("Pon el correo personal: ")).strip().lower()
     fecha_ingreso = str(date.today())
     turno = str(input("Pon el turno (Mañana o Tarde): ")).strip().lower()
-    if turno != "mañana" or turno != "tarde":
+    if turno not in ("mañana", "tarde"):
         return print("El turno debe ser solo de mañana o de tarde")
-    zona_asignada = str(input("Pon la zona asignada (Planta Baja, Planta 1, Planta 2)")).strip().lower()
-    if zona_asignada.title() != "Planta Baja" or zona_asignada.title() != "Planta 1" or zona_asignada.title() != "Planta 2":
+    zona_asignada = str(input("Pon la zona asignada (Planta Baja, Planta 1, Planta 2): ")).strip().title()
+    if zona_asignada not in ("Planta Baja", "Planta 1", "Planta 2"):
         return print("La zona asignada debe ser entre Planta Baja, Planta 1 y Planta 2")
         
     nuevo_limpiador = {
@@ -160,10 +161,11 @@ def alta_personal_limpieza(datos):
         "email_personal": email_personal,
         "fecha_ingreso": fecha_ingreso,
         "fecha_salida": "",
-        "turno": turno,
+        "turno": turno.title(),
         "zona_asignada": zona_asignada
     }
     datos["Limpieza"].append(nuevo_limpiador)
+    print(f"Limpiador {nombre} dado de alta")
 
 def baja_alumno(datos):
     id = str(input("Pon el id del alumno a dar de baja: ")).strip().upper()
@@ -175,6 +177,39 @@ def baja_alumno(datos):
             print("Baja del alumno hecha")
     if id_encontrado is False:
         print("No hay ningun alumno con ese id")
+
+def baja_profesor(datos):
+    id = str(input("Pon el id del profesor a dar de baja: ")).strip().upper()
+    id_encontrado = False
+    for profesor in datos["Profesores"]:
+        if profesor.get("id_persona", "") == id:
+            id_encontrado = True
+            profesor["fecha_salida"] = str(date.today())
+            print("Baja del profesor hecha")
+    if id_encontrado is False:
+        print("No hay ningun profesor con ese id")
+
+def baja_conserje(datos):
+    id = str(input("Pon el id del conserje a dar de baja: ")).strip().upper()
+    id_encontrado = False
+    for conserje in datos["Conserjeria"]:
+        if conserje.get("id_persona", "") == id:
+            id_encontrado = True
+            conserje["fecha_salida"] = str(date.today())
+            print("Baja del conserje hecha")
+    if id_encontrado is False:
+        print("No hay ningun conserje con ese id")
+
+def baja_limpiador(datos):
+    id = str(input("Pon el id del limpiador a dar de baja: ")).strip().upper()
+    id_encontrado = False
+    for limpiador in datos["Limpieza"]:
+        if limpiador.get("id_persona", "") == id:
+            id_encontrado = True
+            limpiador["fecha_salida"] = str(date.today())
+            print("Baja del limpiador hecha")
+    if id_encontrado is False:
+        print("No hay ningun limpiador con ese id")
 
 def alerta_alumnos_daw1(datos):
     alumnos_daw1 = []
@@ -238,7 +273,7 @@ def alerta_personal_limpieza(datos):
         if limpiadores.get("fecha_salida", "") != "":
             continue
         limpiadores_activos.append(limpiadores)
-    if limpiadores_activos < 6:
+    if len(limpiadores_activos) < 6:
         return "Falta personal de limpieza"
 def alerta_turnos_limpieza(datos):
     mañana = 0
@@ -286,6 +321,59 @@ def mostrador_de_alertas(datos):
         if alerta is None:
             pass
         else: 
-            print(f"[!] ALERTA: {alerta}")
+            print(f"    [!] ALERTA: {alerta}")
 
-# ME FALTA HACER EL MENU
+def menu(datos):
+    print("===============================")
+    print("SISTEMA DE GESTIÓN ACADÉMICA - INSTITUTO DAW")
+    print("===============================")
+    mostrador_de_alertas(datos)
+    print("===============================")
+    print(
+    "1. Alta de Alumno\n"
+    "2. Alta de Profesor\n"
+    "3. Alta de Conserje\n"
+    "4. Alta de Personal de Limpieza\n"
+    "5. Baja de Alumno\n"
+    "6. Baja de Profesor\n"
+    "7. Baja de Conserje\n"
+    "8. Baja de Personal de Limpieza\n"
+    "9. Guardar Cambios y Salir"
+    )
+    print("===============================")
+def pedir_opcion(minimo, maximo):
+    while True:
+        numero = input(f"Seleccione una opcion ({minimo}-{maximo}): ")
+        try:
+            valor = int(numero)
+        except ValueError:
+            print("Eso no es un número entero.")
+            continue
+        if minimo <= valor <= maximo:
+            return valor
+        print(f"Debe estar entre {minimo} y {maximo}.")
+
+while True:
+    menu(datos)
+    opcion = pedir_opcion(1, 9)
+    match opcion:
+        case 1:
+            alta_alumno(datos)
+        case 2:
+            alta_profesor(datos)
+        case 3:
+            alta_conserje(datos)
+        case 4:
+            alta_personal_limpieza(datos)
+        case 5:
+            baja_alumno(datos)
+        case 6:
+            baja_profesor(datos)
+        case 7:
+            baja_conserje(datos)
+        case 8:
+            baja_limpiador(datos)
+        case 9:
+            guardar_datos(datos)
+            print("Saliendo")
+            break
